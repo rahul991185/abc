@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GPS Location Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            max-width: 500px;
+            width: 100%;
+        }
+        .icon {
+            width: 80px;
+            height: 80px;
+            margin: 0 auto 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+        }
+        h1 {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+        p {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+        }
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+        button:hover {
+            transform: translateY(-2px);
+        }
+        button:active {
+            transform: translateY(0);
+        }
+        .info-box {
+            background: #f0f4ff;
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+        }
+        .location-data {
+            background: #e8f5e9;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+        }
+        .location-data label {
+            display: block;
+            font-size: 12px;
+            color: #666;
+            margin-bottom: 5px;
+        }
+        .location-data .value {
+            font-size: 18px;
+            font-weight: 600;
+            color: #2e7d32;
+            font-family: 'Courier New', monospace;
+        }
+        .spinner {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 20px auto;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #c62828;
+        }
+        .success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 20px 0;
+            border-left: 4px solid #2e7d32;
+        }
+        .link-box {
+            background: #f5f5f5;
+            padding: 15px;
+            border-radius: 8px;
+            word-break: break-all;
+            margin: 20px 0;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+            margin-top: 10px;
+        }
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="home-screen">
+            <div class="icon">📍</div>
+            <h1>GPS Location Tracker</h1>
+            <p>Create a tracking link to capture exact GPS coordinates</p>
+            <button onclick="generateLink()">Generate Tracking Link</button>
+            <div class="info-box">
+                <strong>How it works:</strong>
+                <ol style="margin-left: 20px; margin-top: 10px; color: #666;">
+                    <li>Generate a unique tracking link</li>
+                    <li>Open the link on your phone</li>
+                    <li>Grant location permission</li>
+                    <li>View exact GPS coordinates</li>
+                </ol>
+            </div>
+        </div>
+
+        <div id="link-screen" class="hidden">
+            <div class="icon">🔗</div>
+            <h1>Tracking Link Created</h1>
+            <p>Copy this link and open it on your phone</p>
+            <div class="link-box" id="link-display"></div>
+            <button onclick="copyLink()">📋 Copy Link</button>
+            <button class="btn-secondary" onclick="resetApp()">Create New Link</button>
+            <div id="waiting-message" class="info-box" style="margin-top: 20px;">
+                ⏳ Waiting for location data... Open the link on your phone.
+            </div>
+            <div id="captured-location" class="hidden"></div>
+        </div>
+
+        <div id="track-screen" class="hidden">
+            <div class="icon">📱</div>
+            <h1>Location Tracking</h1>
+            <p>Allow location access to capture your coordinates</p>
+            
+            <div id="loading" class="hidden">
+                <div class="spinner"></div>
+                <p style="text-align: center; color: #666;">Getting your location...</p>
+            </div>
+            
+            <div id="error-message" class="hidden error"></div>
+            
+            <div id="location-result" class="hidden">
+                <div class="location-data">
+                    <label>Latitude</label>
+                    <div class="value" id="latitude">-</div>
+                </div>
+                <div class="location-data">
+                    <label>Longitude</label>
+                    <div class="value" id="longitude">-</div>
+                </div>
+                <div class="location-data">
+                    <label>Accuracy</label>
+                    <div class="value" id="accuracy">-</div>
+                </div>
+                <div class="location-data">
+                    <label>Timestamp</label>
+                    <div class="value" id="timestamp" style="font-size: 14px;">-</div>
+                </div>
+                <button onclick="openInMaps()">🗺️ Open in Google Maps</button>
+                <button class="btn-secondary" onclick="refreshLocation()">🔄 Refresh Location</button>
+            </div>
+            
+            <button id="start-tracking-btn" onclick="startTracking()">Allow Location Access</button>
+        </div>
+    </div>
+
+    <script>
+        let currentTrackingId = null;
+        let currentLocationData = null;
+
+        // Check if there's a tracking ID in the URL
+        window.onload = function() {
+            const params = new URLSearchParams(window.location.search);
+            const trackingId = params.get('id');
+            
+            if (trackingId) {
+                currentTrackingId = trackingId;
+                showScreen('track-screen');
+            } else {
+                showScreen('home-screen');
+            }
+        };
+
+        function showScreen(screenId) {
+            document.getElementById('home-screen').classList.add('hidden');
+            document.getElementById('link-screen').classList.add('hidden');
+            document.getElementById('track-screen').classList.add('hidden');
+            document.getElementById(screenId).classList.remove('hidden');
+        }
+
+        function generateLink() {
+            currentTrackingId = 'track_' + Math.random().toString(36).substr(2, 9);
+            const trackingUrl = window.location.origin + window.location.pathname + '?id=' + currentTrackingId;
+            
+            document.getElementById('link-display').textContent = trackingUrl;
+            showScreen('link-screen');
+            
+            // Check for location updates periodically
+            checkForLocationUpdates();
+        }
+
+        function copyLink() {
+            const linkText = document.getElementById('link-display').textContent;
+            navigator.clipboard.writeText(linkText).then(() => {
+                const btn = event.target;
+                const originalText = btn.textContent;
+                btn.textContent = '✓ Copied!';
+                btn.style.background = '#4caf50';
+                setTimeout(() => {
+                    btn.textContent = originalText;
+                    btn.style.background = '';
+                }, 2000);
+            });
+        }
+
+        function resetApp() {
+            currentTrackingId = null;
+            currentLocationData = null;
+            window.history.pushState({}, '', window.location.pathname);
+            showScreen('home-screen');
+        }
+
+        function startTracking() {
+            if (!navigator.geolocation) {
+                showError('Geolocation is not supported by your browser');
+                return;
+            }
+
+            document.getElementById('start-tracking-btn').classList.add('hidden');
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('error-message').classList.add('hidden');
+
+            const options = {
+                enableHighAccuracy: true,
+                timeout: 10000,
+                maximumAge: 0
+            };
+
+            navigator.geolocation.getCurrentPosition(
+                handleLocationSuccess,
+                handleLocationError,
+                options
+            );
+        }
+
+        function handleLocationSuccess(position) {
+            currentLocationData = {
+                latitude: position.coords.latitude,
+                longitude: position.coords.longitude,
+                accuracy: position.coords.accuracy,
+                timestamp: new Date().toISOString()
+            };
+
+            // Save to localStorage with tracking ID
+            localStorage.setItem(currentTrackingId, JSON.stringify(currentLocationData));
+
+            // Display the location
+            displayLocation(currentLocationData);
+        }
+
+        function handleLocationError(error) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('start-tracking-btn').classList.remove('hidden');
+            
+            let errorMsg = '';
+            switch(error.code) {
+                case error.PERMISSION_DENIED:
+                    errorMsg = 'Location permission denied. Please enable location access in your browser settings.';
+                    break;
+                case error.POSITION_UNAVAILABLE:
+                    errorMsg = 'Location information unavailable. Please check your GPS settings.';
+                    break;
+                case error.TIMEOUT:
+                    errorMsg = 'Location request timed out. Please try again.';
+                    break;
+                default:
+                    errorMsg = 'An unknown error occurred: ' + error.message;
+            }
+            showError(errorMsg);
+        }
+
+        function displayLocation(data) {
+            document.getElementById('loading').classList.add('hidden');
+            document.getElementById('location-result').classList.remove('hidden');
+            
+            document.getElementById('latitude').textContent = data.latitude.toFixed(6);
+            document.getElementById('longitude').textContent = data.longitude.toFixed(6);
+            document.getElementById('accuracy').textContent = '±' + data.accuracy.toFixed(0) + ' meters';
+            document.getElementById('timestamp').textContent = new Date(data.timestamp).toLocaleString();
+        }
+
+        function showError(message) {
+            const errorDiv = document.getElementById('error-message');
+            errorDiv.textContent = message;
+            errorDiv.classList.remove('hidden');
+        }
+
+        function refreshLocation() {
+            document.getElementById('location-result').classList.add('hidden');
+            startTracking();
+        }
+
+        function openInMaps() {
+            if (currentLocationData) {
+                const url = `https://www.google.com/maps?q=${currentLocationData.latitude},${currentLocationData.longitude}`;
+                window.open(url, '_blank');
+            }
+        }
+
+        function checkForLocationUpdates() {
+            if (!currentTrackingId) return;
+            
+            const interval = setInterval(() => {
+                const data = localStorage.getItem(currentTrackingId);
+                if (data) {
+                    const locationData = JSON.parse(data);
+                    document.getElementById('waiting-message').classList.add('hidden');
+                    
+                    const capturedDiv = document.getElementById('captured-location');
+                    capturedDiv.innerHTML = `
+                        <div class="success">
+                            <strong>✓ Location Captured!</strong>
+                        </div>
+                        <div class="location-data">
+                            <label>Coordinates</label>
+                            <div class="value" style="font-size: 14px;">
+                                ${locationData.latitude.toFixed(6)}, ${locationData.longitude.toFixed(6)}
+                            </div>
+                        </div>
+                        <div class="location-data">
+                            <label>Accuracy</label>
+                            <div class="value">±${locationData.accuracy.toFixed(0)} meters</div>
+                        </div>
+                        <div class="location-data">
+                            <label>Time</label>
+                            <div class="value" style="font-size: 14px;">
+                                ${new Date(locationData.timestamp).toLocaleString()}
+                            </div>
+                        </div>
+                        <button onclick="viewOnMaps(${locationData.latitude}, ${locationData.longitude})">
+                            🗺️ View on Google Maps
+                        </button>
+                    `;
+                    capturedDiv.classList.remove('hidden');
+                    clearInterval(interval);
+                }
+            }, 1000);
+        }
+
+        function viewOnMaps(lat, lon) {
+            window.open(`https://www.google.com/maps?q=${lat},${lon}`, '_blank');
+        }
+    </script>
+</body>
+</html>
